@@ -66,3 +66,23 @@ The human contributor guide, including how to make your own skin, is
 3. Agent 執行基本的語法或流程檢查。
 4. Agent 執行實作任務檢查 [],[x], 需要做寫一致, 一有[]未完成代表 Task未完成不得進入下一個 Task.
 5. 提示使用者進行測試與驗收。
+
+## 5. Git 整合策略（開發分支：只 merge，不 rebase）
+
+本節適用於 `feature/vadwakewords-1` 與其 `backup/*` 分支；`main` 只與 `origin/main` 同步，不承載分支功能。
+
+* **禁止改寫歷史**：分支上不得執行 `git rebase`（含 `--onto`、`-i`）、`git pull --rebase`、`git cherry-pick`、`git push --force` / `--force-with-lease`、`git reset --hard`、`git filter-branch` / `git filter-repo`。除非使用者明確要求，且事先建立備份分支並說明影響範圍，否則一律改用 merge。
+* **標準同步流程**（依序執行，不可跳步）：
+  1. `git fetch origin`
+  2. `git checkout main` → `git merge --ff-only origin/main`（main 落後時只快轉，不 rebase、不 squash）
+  3. `git checkout feature/vadwakewords-1` → `git merge --no-ff main -m "Merge main into feature/vadwakewords-1"`
+  4. 若有衝突：只在工作區與索引解決，完畢後 `git add <檔案>` → `git merge --continue`；嚴禁為了解衝突去改寫既有 commit。
+  5. 驗證通過後 `git push origin feature/vadwakewords-1`。
+* **衝突解法**：
+  * 基本原則是「兩邊都留」；上游檔案（`git ls-tree origin/main` 查得到）唯讀，分支功能只能在自有命名空間組合或繼承，且不得順手清除上游註解／docstring。
+  * `pyproject.toml` 的 `version` 是例外：取分支功能序列（目前 `0.3.1`）並保留 `voice` extras；其餘上游新增內容照單全收。
+  * `README.md` / `CHANGELOG.md` 的 frontmatter 必須留在檔案中段；兩側條目都要保留，不能因自動合併而丟失。
+  * `packaging/io.github.yumiaura.myCat.metainfo.xml` 最新 release 仍為上游 `0.1.38`，與分支 `0.3.1` 不一致，`tests/test_metainfo.py` 因此失敗是已知狀態；未經使用者重新授權不得修改該上游檔來「修好」測試。
+* **驗證**：合併後至少執行 `git diff --check`、全庫搜尋 `<<<<<<<` / `=======` / `>>>>>>>`、`ruff check .`、完整 pytest（`QT_QPA_PLATFORM=offscreen uv run --no-sync python -m pytest -q --forked --timeout=60 --timeout-method=thread`），並用 `git cat-file -p HEAD` 確認新合併提交有兩個 parent。既有失敗須與合併前同條件比對，不可直接宣稱通過。
+* **推送**：若 push 因遠端有新 commit 被拒，停止並詢問使用者；不可 force push，也不可先 rebase 遠端變更。
+* **邊緣情境**：若索引已暫存完整合併結果但 `MERGE_HEAD` 不存在，用 `git commit-tree <tree> -p HEAD -p origin/main` 建立雙 parent merge commit，再 `git reset --soft <new-commit>` 指向它；不要用 `git reset --hard` 或其他會抹掉暫存內容的方式收尾。
