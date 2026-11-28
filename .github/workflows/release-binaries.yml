@@ -22,7 +22,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:
@@ -47,7 +47,7 @@ jobs:
           mv dist/mycat.exe "dist/mycat-windows-x64.exe"
           ls -la dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mycat-windows
           path: dist/mycat-windows-x64.exe
@@ -57,7 +57,7 @@ jobs:
     # macos-14 is Apple Silicon (arm64). The Intel (x64) build is build-macos-intel.
     runs-on: macos-14
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:
@@ -95,7 +95,7 @@ jobs:
           ditto -c -k --keepParent mycat.app "mycat-macos-arm64.zip"
           ls -la
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mycat-macos
           path: dist/mycat-macos-arm64.zip
@@ -108,7 +108,7 @@ jobs:
     # differ.
     runs-on: macos-15-intel
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:
@@ -146,7 +146,7 @@ jobs:
           ditto -c -k --keepParent mycat.app "mycat-macos-x64.zip"
           ls -la
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mycat-macos-intel
           path: dist/mycat-macos-x64.zip
@@ -159,12 +159,12 @@ jobs:
     needs: [build-windows, build-macos, build-macos-intel]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
 
       - name: Attach binaries to the GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             artifacts/mycat-windows/*
